@@ -260,6 +260,42 @@ def test_print_help(capsys: pytest.CaptureFixture):
     assert "[--bar BAR]" in output
 
 
+@pytest.mark.parametrize(
+    ("parser_aliases", "group_aliases"),
+    [
+        (("-v", "--verbose"), ("--quiet", "-q")),
+        (("--verbose", "-v"), ("-q", "--quiet")),
+    ],
+)
+def test_help_preserves_alias_order(capsys, parser_aliases, group_aliases):
+    class Options(argclass.Group):
+        quiet: bool = argclass.Argument(*group_aliases, default=False)
+
+    class Parser(argclass.Parser):
+        verbose: bool = argclass.Argument(
+            *parser_aliases, parser_aliases[0], default=False
+        )
+        use_cache: bool = False
+        options = Options()
+
+    with pytest.raises(SystemExit) as exc:
+        Parser().parse_args(["--help"])
+    assert exc.value.code == 0
+    output = strip_ansi(capsys.readouterr().out)
+    option_labels = [
+        line.strip().split("  ", 1)[0] for line in output.splitlines()
+    ]
+    assert ", ".join(parser_aliases) in option_labels
+    assert ", ".join(group_aliases) in option_labels
+    assert "--use-cache" in option_labels
+
+    for parser_alias, group_alias in zip(parser_aliases, group_aliases):
+        parsed = Parser().parse_args([parser_alias, group_alias, "--use-cache"])
+        assert parsed.verbose is True
+        assert parsed.options.quiet is True
+        assert parsed.use_cache is True
+
+
 def test_print_log_level(capsys: pytest.CaptureFixture):
     class Parser(argclass.Parser):
         log_level: int = argclass.LogLevel
