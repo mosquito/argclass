@@ -1203,11 +1203,9 @@ class Parser(AbstractParser, Base):
         parser: ArgumentParser,
     ) -> None:
         for name, argument in self.__arguments__.items():
-            aliases = set(argument.aliases)
-
-            # Add default alias
+            aliases = tuple(dict.fromkeys(argument.aliases))
             if not aliases:
-                aliases.add(f"--{self.get_cli_name(name)}")
+                aliases = (f"--{self.get_cli_name(name)}",)
 
             config_default = self._config_value(name, argument)
             default = (
@@ -1285,11 +1283,11 @@ class Parser(AbstractParser, Base):
         )
 
         for name, argument in group.__arguments__.items():
-            aliases = set(argument.aliases)
+            aliases = tuple(dict.fromkeys(argument.aliases))
             dest = f"{cli_prefix}_{name}" if cli_prefix else name
 
             if not aliases:
-                aliases.add(f"--{self.get_cli_name(dest)}")
+                aliases = (f"--{self.get_cli_name(dest)}",)
 
             config_default = self._config_value(
                 name,
